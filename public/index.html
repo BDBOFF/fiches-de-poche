@@ -60,6 +60,8 @@ textarea{min-height:200px;resize:vertical}
 .ph button span{width:28px;height:28px;border-radius:50%;background:#35152A;color:#fff;display:grid;place-items:center;font-size:18px;line-height:1}
 .fab{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
 .fab .btn{max-width:568px;margin:0 auto}
+.fab .duo{display:flex;gap:10px;max-width:568px;margin:0 auto}.fab .duo .btn:first-child{flex:2}.fab .duo .btn{flex:1;padding:10px 12px}
+.fab .muted{text-align:center;margin:0 0 9px}
 .fiche{background:var(--surface);border-radius:22px;border:1px solid var(--line);padding:18px 16px;font-size:16px}
 .fiche header{display:flex;align-items:center;gap:13px;border-bottom:3px solid light-dark(hsl(var(--h) 60% 42%),hsl(var(--h) 55% 60%));padding-bottom:10px;margin-bottom:16px}
 .fiche h1{font-size:20px}
@@ -202,8 +204,9 @@ const nameOf = it => (it.fiche && parse(it.fiche).titre) || it.titre || 'Sans ti
 /* ---------- Mise en page imprimée : canvas 300 dpi puis PDF ---------- */
 const PX = 300 / 25.4, PT = 0.3528, PF = '"Avenir Next",Inter,Arial,sans-serif';
 const FORMATS = {
-  A5: {w: 210, h: 148.5, cols: 2, perA4: 2},
-  A6: {w: 105, h: 148.5, cols: 1, perA4: 4},
+  A5: {w: 210, h: 148.5, cols: 2, perA4: 2, pad: 8, title: 15, max: 12.5, min: 8.5, split: 9.5},
+  A6: {w: 105, h: 148.5, cols: 1, perA4: 4, pad: 8, title: 12.5, max: 11, min: 8.5, split: 9.5},
+  TEL: {w: 75, h: 150, cols: 1, pad: 6, title: 13, max: 11.5, min: 10, split: 10.5}, // images pour l'app Photos
 };
 function words(text) { // -> [{w, b}] : mots avec gras
   const r = [];
@@ -263,18 +266,18 @@ function layout(ctx, blocks, colW, colH, fs) { // -> colonnes de lignes
   return cols;
 }
 function cardsFor(ctx, it, fmt) { // -> cartes prêtes à dessiner
-  const F = FORMATS[fmt], f = parse(it.fiche), pad = 8 * PX, gutter = 7 * PX;
+  const F = FORMATS[fmt], f = parse(it.fiche), pad = F.pad * PX, gutter = 7 * PX;
   const W = F.w * PX, H = F.h * PX, colW = (W - 2 * pad - gutter * (F.cols - 1)) / F.cols;
-  const tfs = (fmt === 'A5' ? 15 : 12.5) * PT * PX;
+  const tfs = F.title * PT * PX;
   const title = wrap(ctx, f.titre || it.titre || 'Fiche', W - 2 * pad, tfs, true).slice(0, 2);
   const headH = 4.5 * PX + title.length * tfs * 1.2 + 3.5 * PX;
   const colH = H - 2 * pad - headH;
   let cols, fs;
-  for (let pt = fmt === 'A5' ? 12.5 : 11; pt >= 8.5; pt -= .25) {
+  for (let pt = F.max; pt >= F.min; pt -= .25) {
     fs = pt * PT * PX; cols = layout(ctx, f.blocks, colW, colH, fs);
     if (cols.length <= F.cols) break;
   }
-  if (cols.length > F.cols) { fs = 9.5 * PT * PX; cols = layout(ctx, f.blocks, colW, colH, fs); }
+  if (cols.length > F.cols) { fs = F.split * PT * PX; cols = layout(ctx, f.blocks, colW, colH, fs); }
   else if (F.cols > 1) for (let h = colH * .96; h > colH * .3; h *= .96) { // équilibre les colonnes
     const c = layout(ctx, f.blocks, colW, h, fs); if (c.length > F.cols) break; cols = c;
   }
@@ -395,12 +398,25 @@ function editView(it) {
 function readView(it) {
   return `<div class="top"><button class="link" data-go="#/">‹ Fiches</button><button class="link" data-go="#/modifier/${it.id}">Modifier</button></div>
   <div class="stack">${ficheHtml(it)}<p class="muted">Fiche écrite par une IA, qui peut se tromper. Compare avec ton cours.</p></div>
-  <div class="fab"><button class="btn" data-go="#/print/${it.id}">Imprimer</button></div>`;
+  <div class="fab"><p class="muted" id="aide">Préparation de l’image…</p><div class="duo"><button class="btn" id="photos" data-act="photos" disabled>Mettre dans Photos</button><button class="btn alt" data-go="#/print/${it.id}">Imprimer</button></div></div>`;
+}
+const cleanName = n => n.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+let images = null;
+async function prepImages(it) { // prêtes avant l'appui : iOS n'ouvre le partage que juste après un toucher
+  const my = renderId; images = null;
+  try {
+    const pages = await makePages([it], 'TEL', 'direct');
+    if (my !== renderId || !$('#photos')) return;
+    const n = cleanName(`${it.matiere} - ${nameOf(it)}`);
+    images = pages.map((p, i) => new File([p.blob], n + (pages.length > 1 ? ` ${i + 1}` : '') + '.jpg', {type: 'image/jpeg'}));
+    $('#aide').textContent = images.length > 1 ? `Puis touche « Enregistrer ${images.length} images »` : 'Puis touche « Enregistrer l’image »';
+    $('#photos').disabled = false;
+  } catch (e) { if (my === renderId && $('#aide')) $('#aide').textContent = 'Image impossible à préparer.'; }
 }
 const pdfName = P => {
   const l = items.filter(i => P.sel.has(i.id));
   const n = l.length === 1 ? `${l[0].matiere} - ${nameOf(l[0])}` : `${l.length} fiches ${today()}`;
-  return n.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) + '.pdf';
+  return cleanName(n) + '.pdf';
 };
 function printView(it) {
   if (!print || print.id !== it.id) print = {id: it.id, fmt: 'A5', sheet: 'A4', sel: new Set([it.id]), pdf: null};
@@ -442,6 +458,7 @@ function render(keep) {
   else if (it && views[v] && (it.fiche || v === 'd')) app.innerHTML = views[v](it);
   else app.innerHTML = listView();
   if ($('#pages')) preview();
+  if ($('#photos')) prepImages(it);
   if (!keep) scrollTo(0, 0);
 }
 addEventListener('hashchange', () => { $('#toast').hidden = true; render(); });
@@ -480,6 +497,7 @@ const acts = {
     const c = $('#code').value.trim(); if (!c) return toast('Écris le code');
     localStorage.setItem('fiches-code', c); errors.clear(); render(true); toast('Code enregistré');
   },
+  photos() { if (images) return shareFiles(images); },
   pdf() { if (print.pdf) return shareFiles([print.pdf]); },
   backup() { return shareFiles([new File([JSON.stringify({app: 'fiches', items: items.map(i => ({...i, photos: []}))})], `fiches-${today()}.json`, {type: 'application/json'})]); },
   restore() { $('#restore').click(); },
