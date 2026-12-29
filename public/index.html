@@ -397,6 +397,11 @@ function readView(it) {
   <div class="stack">${ficheHtml(it)}<p class="muted">Fiche écrite par une IA, qui peut se tromper. Compare avec ton cours.</p></div>
   <div class="fab"><button class="btn" data-go="#/print/${it.id}">Imprimer</button></div>`;
 }
+const pdfName = P => {
+  const l = items.filter(i => P.sel.has(i.id));
+  const n = l.length === 1 ? `${l[0].matiere} - ${nameOf(l[0])}` : `${l.length} fiches ${today()}`;
+  return n.replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) + '.pdf';
+};
 function printView(it) {
   if (!print || print.id !== it.id) print = {id: it.id, fmt: 'A5', sheet: 'A4', sel: new Set([it.id]), pdf: null};
   const seg = (k, o) => `<div class="seg">${o.map(([v, n]) => `<button data-p="${k}" data-v="${v}" aria-pressed="${print[k] === v}">${n}</button>`).join('')}</div>`;
@@ -416,7 +421,7 @@ async function preview() {
   try {
     const pages = await makePages(list, P.fmt, P.sheet), pdf = await makePdf(pages);
     if (my !== renderId || !$('#pages')) return;
-    P.pdf = new File([pdf], `fiches-${P.fmt}.pdf`, {type: 'application/pdf'});
+    P.pdf = new File([pdf], pdfName(P), {type: 'application/pdf'});
     $('#pages').innerHTML = pages.map((p, i) => `<img alt="Aperçu page ${i + 1}" src="${url(p.blob)}">`).join('');
     $('#pdf').disabled = false;
   } catch (e) { if (my === renderId && $('#pages')) $('#pages').innerHTML = '<p>Aperçu impossible. Essaie avec moins de fiches.</p>'; }
