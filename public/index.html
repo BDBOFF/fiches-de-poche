@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fiches de poche</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fiches">
+<meta name="theme-color" content="#EDF2EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101A16" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* Vert tableau d'école, papier bristol, surligneur jaune sur les mots clés */
+:root{color-scheme:light;
+  --bg:#EDF2EE;--surface:#fff;--ink:#17231E;--muted:#55655D;--line:#D3DDD6;
+  --accent:#1F5C4A;--accent-ink:#fff;--soft:#DDEAE3;--hl:#FFE978;--hl-ink:#17231E;--bad:#B3322A;
+  --f:ui-rounded,"SF Pro Rounded","Avenir Next",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#101A16;--surface:#1A2721;--ink:#E9F1EC;--muted:#A0B2A8;--line:#2F4037;
+  --accent:#86D1B4;--accent-ink:#0E1A15;--soft:#25392F;--hl:#6A5C14;--hl-ink:#FFF6CC;--bad:#FF958B}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 var(--f);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+#app{max-width:600px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(110px + env(safe-area-inset-bottom,0px))}
+h1{font-size:28px;line-height:1.15;margin:0;font-weight:800}
+h2{font-size:19px;line-height:1.25;margin:0;font-weight:700}
+p{margin:0}
+button,a.btn{font:inherit;color:inherit;cursor:pointer}
+button{border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;min-height:44px}
+.link{color:var(--accent);font-weight:700;min-height:44px;padding:0 4px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.muted{color:var(--muted);font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;padding:10px 16px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none;text-align:center;width:100%}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.btn.bad{background:none;color:var(--bad)}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px}
+.seg button{flex:1;min-height:44px;border-radius:11px;font-weight:700;font-size:16px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.item{display:flex;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.item .go{flex:1;min-width:0;text-align:left;padding:13px 8px 13px 14px}
+.item b{display:block;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.subj{font-weight:700;font-size:15px;color:light-dark(hsl(var(--h) 60% 32%),hsl(var(--h) 65% 74%))}
+label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:15px}
+input,select,textarea{font:400 17px/1.4 var(--f);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;min-height:48px;min-width:0}
+textarea{min-height:200px;resize:vertical}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ph{position:relative;aspect-ratio:3/4}
+.ph img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+.ph button{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center}
+.ph button span{width:28px;height:28px;border-radius:50%;background:#17231E;color:#fff;display:grid;place-items:center;font-size:18px;line-height:1}
+.fab{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.fab .btn{max-width:568px;margin:0 auto}
+.fiche{background:var(--surface);border-radius:16px;border:1px solid var(--line);padding:20px 18px;font-size:18px}
+.fiche header{border-bottom:3px solid light-dark(hsl(var(--h) 60% 42%),hsl(var(--h) 55% 60%));padding-bottom:10px;margin-bottom:16px}
+.fiche h1{font-size:25px}
+.fiche h2{margin:22px 0 8px;color:light-dark(hsl(var(--h) 60% 32%),hsl(var(--h) 65% 74%))}
+.fiche ul{margin:0;padding-left:20px}.fiche li{margin:7px 0}
+.fiche p{margin:8px 0}
+mark{background:var(--hl);color:var(--hl-ink);font-weight:700;border-radius:4px;padding:0 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.verif{color:var(--bad);font-weight:700}
+details{border:1px solid var(--line);border-radius:12px;padding:0 14px;margin:9px 0}
+summary{min-height:48px;padding:11px 0;font-weight:700;cursor:pointer}
+details p{padding-bottom:12px;margin:0}
+.pages{display:flex;flex-direction:column;gap:12px}
+.pages img{width:100%;display:block;border:1px solid var(--line);background:#fff}
+.pick{flex-direction:row;align-items:center;gap:12px;font-weight:400;font-size:17px;min-height:44px}
+.pick input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:700;max-width:90%;text-align:center}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px}
+.chips button{flex:none;min-height:44px;padding:0 16px;border-radius:12px;background:var(--soft);font-weight:700;font-size:16px}
+.chips button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.err{color:var(--bad);font-weight:700}
+.work{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.work i{display:block;width:35%;height:100%;border-radius:4px;background:var(--accent);animation:w 1.4s ease-in-out infinite alternate}
+@keyframes w{from{margin-left:0}to{margin-left:65%}}
+@media (prefers-reduced-motion:reduce){.work i{animation:none;width:100%}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="restore" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const SUBJECTS = {'Français':215,'Maths':5,'Histoire-Géo':30,'EMC':50,'Anglais':235,'Espagnol':18,'Allemand':45,'Italien':140,'SVT':115,'Physique-Chimie':190,'Technologie':200,'Arts plastiques':320,'Musique':285,'Latin':350,'Autre':160};
+const AUTO = 'Automatique';
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const hue = m => SUBJECTS[m] ?? 160;
+
+/* ---------- Stockage (tout reste sur le téléphone) ---------- */
+let db, items = [];
+const openDb = () => new Promise((ok, ko) => {
+  const r = indexedDB.open('fiches', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('items', {keyPath: 'id'});
+  r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+});
+const tx = (mode, fn) => new Promise((ok, ko) => {
+  const t = db.transaction('items', mode), q = fn(t.objectStore('items'));
+  t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => ko(t.error);
+});
+const oops = () => toast('Enregistrement impossible : mémoire pleine ?');
+async function save(it) {
+  if (!items.includes(it)) items.push(it);
+  try { await tx('readwrite', s => s.put(it)); } catch (e) { oops(); }
+}
+async function remove(it) { items = items.filter(x => x !== it); await tx('readwrite', s => s.delete(it.id)); }
+const newItem = o => ({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), matiere: AUTO, titre: '', photos: [], fiche: '', cree: Date.now(), ...o});
+
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+
+/* ---------- IA : les photos passent par notre petit serveur (src/worker.js) ---------- */
+const getCode = () => localStorage.getItem('fiches-code') || '';
+class Souci extends Error {}
+const SOUCIS = {
+  code: 'Le code famille n’est pas le bon. Un parent doit le vérifier dans Réglages.',
+  reglage: 'Le code famille n’est pas encore réglé côté serveur. Préviens un parent.',
+  quota: 'Les fiches gratuites du jour sont épuisées. Tes photos sont gardées, reviens demain matin.',
+  taille: 'Les photos sont trop lourdes. Enlèves-en une.',
+  vide: 'La fiche est incomplète. Essaie avec moins de photos.',
+};
+const b64 = buf => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = ko; r.readAsDataURL(new Blob([buf])); });
+async function askAI(it) {
+  if (!getCode()) throw new Souci('L’IA n’est pas encore réglée. Demande à un parent d’ouvrir Réglages.');
+  if (!navigator.onLine) throw new Souci('Pas de réseau. Tes photos sont gardées, réessaie plus tard.');
+  const photos = await Promise.all(it.photos.map(b64));
+  let r, j;
+  try {
+    r = await fetch('/api/fiche', {method: 'POST', headers: {'content-type': 'application/json', 'x-code': encodeURIComponent(getCode())}, body: JSON.stringify({photos, matiere: it.matiere}), signal: AbortSignal.timeout(180000)});
+    j = await r.json();
+  } catch (e) { throw new Souci(r ? 'L’IA n’a pas pu répondre. Réessaie.' : 'Connexion coupée. Garde l’appli ouverte et réessaie.'); }
+  if (!r.ok) throw new Souci(SOUCIS[j.erreur] || 'L’IA est occupée. Réessaie dans quelques minutes.');
+  const pb = j.texte.match(/^PROBL[EÈ]ME\s*:\s*(.+)/im);
+  if (pb) throw new Souci(pb[1]);
+  if (!parse(j.texte).blocks.length) throw new Souci('La réponse de l’IA est vide. Réessaie.');
+  return j.texte;
+}
+const busy = new Set(), errors = new Map();
+async function createFiche(it) {
+  if (busy.has(it.id)) return;
+  busy.add(it.id); errors.delete(it.id); render(true);
+  try {
+    const text = await askAI(it);
+    if (!items.includes(it)) return; // supprimée entre-temps
+    it.fiche = text; it.matiere = parse(text).matiere || (it.matiere === AUTO ? 'Autre' : it.matiere);
+    await save(it); busy.delete(it.id);
+    if (current() === it) location.replace('#/lire/' + it.id); else toast('Ta fiche est prête');
+  } catch (e) { errors.set(it.id, e instanceof Souci ? e.message : 'Un problème est arrivé. Réessaie.'); }
+  finally { busy.delete(it.id); if (location.hash.startsWith('#/d/') && current() === it) render(true); }
+}
+
+/* ---------- Lecture du texte de la fiche ---------- */
+function parse(text) {
+  const out = {titre: '', matiere: '', blocks: []};
+  let pendingQ = null;
+  for (let l of String(text).replace(/\r/g, '').split('\n')) {
+    l = l.trim();
+    if (!l || /^```/.test(l) || /^(-{3,}|\*{3,})$/.test(l)) continue;
+    const bare = l.replace(/^[-*•]\s+/, '').replace(/^\*\*(TITRE|MATI[EÈ]RE|Q|R)\s*:?\s*\*\*\s*:?/i, '$1:');
+    let m;
+    if (!out.matiere && (m = bare.match(/^#*\s*MATI[EÈ]RE\s*:\s*(.+)/i))) { out.matiere = Object.keys(SUBJECTS).find(k => k.toLowerCase() === m[1].replace(/\*\*/g, '').trim().toLowerCase()) || ''; continue; }
+    if (!out.titre && (m = bare.match(/^#*\s*TITRE\s*:\s*(.+)/i))) { out.titre = m[1].replace(/\*\*/g, ''); continue; }
+    if ((m = bare.match(/^Q\s*\d*\s*:\s*(.+?)\s*\|?\s+R\s*\d*\s*:\s*(.+)$/i))) { out.blocks.push({t: 'q', q: m[1], a: m[2]}); pendingQ = null; continue; }
+    if ((m = bare.match(/^Q\s*\d*\s*:\s*(.+)/i))) { pendingQ = {t: 'q', q: m[1].replace(/\s*\|$/, ''), a: ''}; out.blocks.push(pendingQ); continue; }
+    if (pendingQ && (m = bare.match(/^R\s*\d*\s*:\s*(.+)/i))) { pendingQ.a = m[1]; pendingQ = null; continue; }
+    if ((m = l.match(/^#+\s*(.+)/))) out.blocks.push({t: 'h', x: m[1].replace(/\*\*/g, '')});
+    else if ((m = l.match(/^(?:[-*•]|\d+[.)])\s+(.+)/))) out.blocks.push({t: 'li', x: m[1]});
+    else out.blocks.push({t: 'p', x: l});
+  }
+  return out;
+}
+const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>').replace(/\[à vérifier\]/gi, '<span class="verif">[à vérifier]</span>');
+function ficheHtml(it) {
+  const f = parse(it.fiche); let h = '', ul = false;
+  for (const b of f.blocks) {
+    if (ul && b.t !== 'li') { h += '</ul>'; ul = false; }
+    if (b.t === 'h') h += `<h2>${esc(b.x)}</h2>`;
+    else if (b.t === 'li') { if (!ul) { h += '<ul>'; ul = true; } h += `<li>${inline(b.x)}</li>`; }
+    else if (b.t === 'q') h += `<details><summary>${inline(b.q)}</summary><p>${inline(b.a || 'Réponse non donnée')}</p></details>`;
+    else h += `<p>${inline(b.x)}</p>`;
+  }
+  if (ul) h += '</ul>';
+  return `<article class="fiche" style="--h:${hue(it.matiere)}"><header><span class="subj">${esc(it.matiere)}</span><h1>${esc(f.titre || it.titre || 'Fiche')}</h1></header>${h}</article>`;
+}
+const nameOf = it => (it.fiche && parse(it.fiche).titre) || it.titre || 'Sans titre';
+
+/* ---------- Mise en page imprimée : canvas 300 dpi puis PDF ---------- */
+const PX = 300 / 25.4, PT = 0.3528, PF = '"Avenir Next",Inter,Arial,sans-serif';
+const FORMATS = {
+  A5: {w: 210, h: 148.5, cols: 2, perA4: 2},
+  A6: {w: 105, h: 148.5, cols: 1, perA4: 4},
+};
+function words(text) { // -> [{w, b}] : mots avec gras
+  const r = [];
+  text.split(/\*\*/).forEach((part, i, all) => {
+    const b = i % 2 === 1 && i < all.length - 1;
+    part.split(/( +)/).forEach(w => { if (w) r.push({w, b}); });
+  });
+  return r;
+}
+function wrap(ctx, text, width, fs, bold) {
+  const font = b => `${b || bold ? 700 : 500} ${fs}px ${PF}`, lines = []; let cur = [], x = 0;
+  const flush = () => { while (cur.length && !cur.at(-1).w.trim()) cur.pop(); if (cur.length) lines.push(cur); cur = []; x = 0; };
+  // regroupe les morceaux collés (mot + ponctuation) pour ne pas couper entre eux
+  const groups = [];
+  for (const s of words(text)) {
+    const sp = !s.w.trim(), g = groups.at(-1);
+    if (!sp && g && !g.sp) g.segs.push(s); else groups.push({sp, segs: [s]});
+  }
+  for (const g of groups) {
+    for (const s of g.segs) { ctx.font = font(s.b); s.len = ctx.measureText(s.w).width; }
+    const len = g.segs.reduce((a, s) => a + s.len, 0);
+    if (g.sp && !cur.length) continue;
+    if (!g.sp && x + len > width && cur.length) flush();
+    if (len > width) { // mot plus large que la colonne : coupe par caractère
+      for (const s of g.segs) for (const c of s.w) {
+        ctx.font = font(s.b); const cl = ctx.measureText(c).width;
+        if (x + cl > width) flush();
+        cur.push({w: c, b: s.b, x, font: ctx.font, len: cl}); x += cl;
+      }
+      continue;
+    }
+    for (const s of g.segs) { cur.push({w: s.w, b: s.b, x, font: font(s.b), len: s.len}); x += s.len; }
+  }
+  flush(); return lines;
+}
+function layout(ctx, blocks, colW, colH, fs) { // -> colonnes de lignes
+  const lh = fs * 1.3, groups = [];
+  for (const b of blocks) {
+    const ind = b.t === 'li' ? fs * .95 : 0, big = b.t === 'h' ? fs * 1.12 : fs;
+    const mk = (txt, o = {}) => wrap(ctx, txt, colW - ind, big, o.bold).map((segs, i) => ({segs, ind, h: lh * (b.t === 'h' ? 1.15 : 1), kind: b.t, first: i === 0, fs: big, gap: 0, ...o}));
+    const ls = b.t === 'q' ? [...mk(b.q, {bold: true}), ...mk('→ ' + (b.a || '…'))] : mk(b.x, {bold: b.t === 'h'});
+    if (!ls.length) continue;
+    ls[0].gap = b.t === 'h' ? fs * .7 : fs * .28;
+    groups.push(ls);
+  }
+  const cols = [[]]; let y = 0;
+  groups.forEach((g, i) => {
+    const size = a => a.reduce((s, l) => s + l.h + l.gap, 0);
+    const need = size(g) + (g[0].kind === 'h' && groups[i + 1] ? size(groups[i + 1]) : 0);
+    if (y && y + need > colH && need <= colH) { cols.push([]); y = 0; }
+    for (const l of g) {
+      if (y && y + l.gap + l.h > colH) { cols.push([]); y = 0; }
+      const gap = y ? l.gap : 0;
+      cols.at(-1).push({...l, y: y + gap}); y += gap + l.h;
+    }
+  });
+  return cols;
+}
+function cardsFor(ctx, it, fmt) { // -> cartes prêtes à dessiner
+  const F = FORMATS[fmt], f = parse(it.fiche), pad = 8 * PX, gutter = 7 * PX;
+  const W = F.w * PX, H = F.h * PX, colW = (W - 2 * pad - gutter * (F.cols - 1)) / F.cols;
+  const tfs = (fmt === 'A5' ? 15 : 12.5) * PT * PX;
+  const title = wrap(ctx, f.titre || it.titre || 'Fiche', W - 2 * pad, tfs, true).slice(0, 2);
+  const headH = 4.5 * PX + title.length * tfs * 1.2 + 3.5 * PX;
+  const colH = H - 2 * pad - headH;
+  let cols, fs;
+  for (let pt = fmt === 'A5' ? 12.5 : 11; pt >= 8.5; pt -= .25) {
+    fs = pt * PT * PX; cols = layout(ctx, f.blocks, colW, colH, fs);
+    if (cols.length <= F.cols) break;
+  }
+  if (cols.length > F.cols) { fs = 9.5 * PT * PX; cols = layout(ctx, f.blocks, colW, colH, fs); }
+  else if (F.cols > 1) for (let h = colH * .96; h > colH * .3; h *= .96) { // équilibre les colonnes
+    const c = layout(ctx, f.blocks, colW, h, fs); if (c.length > F.cols) break; cols = c;
+  }
+  const n = Math.max(1, Math.ceil(cols.length / F.cols));
+  return Array.from({length: n}, (_, i) => ({it, title, tfs, headH, pad, colW, gutter, W, H, i, n, cols: cols.slice(i * F.cols, (i + 1) * F.cols)}));
+}
+function drawCard(ctx, c, ox, oy) {
+  const h = hue(c.it.matiere), col = `hsl(${h} 60% 32%)`, x0 = ox + c.pad; let y = oy + c.pad;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = col; ctx.font = `700 ${9 * PT * PX}px ${PF}`; ctx.fillText(c.it.matiere, x0, y + 3 * PX);
+  if (c.n > 1) { ctx.textAlign = 'right'; ctx.fillText(`${c.i + 1}/${c.n}`, ox + c.W - c.pad, y + 3 * PX); ctx.textAlign = 'left'; }
+  y += 4.5 * PX;
+  for (const l of c.title) { ctx.fillStyle = '#17231E'; for (const s of l) { ctx.font = s.font; ctx.fillText(s.w, x0 + s.x, y + c.tfs * .95); } y += c.tfs * 1.2; }
+  ctx.fillStyle = col; ctx.fillRect(x0, y + .8 * PX, c.W - 2 * c.pad, .6 * PX);
+  const top = oy + c.pad + c.headH;
+  c.cols.forEach((lines, k) => {
+    const cx = x0 + k * (c.colW + c.gutter);
+    for (const l of lines) {
+      const base = top + l.y + l.fs * .98;
+      if (l.kind === 'li' && l.first) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx + l.fs * .35, base - l.fs * .32, l.fs * .15, 0, 7); ctx.fill(); }
+      for (const s of l.segs) if (s.b && l.kind !== 'h') { ctx.fillStyle = '#FFF0A0'; ctx.fillRect(cx + l.ind + s.x - 1, base - l.fs * .82, s.len + 2, l.fs * 1.08); }
+      for (const s of l.segs) { ctx.fillStyle = l.kind === 'h' ? col : '#17231E'; ctx.font = s.font; ctx.fillText(s.w, cx + l.ind + s.x, base); }
+    }
+  });
+}
+async function makePages(list, fmt, sheet) { // -> [{blob, w, h}] en mm
+  const F = FORMATS[fmt], cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  const cards = list.flatMap(it => cardsFor(ctx, it, fmt));
+  const a4 = sheet === 'A4', w = a4 ? 210 : F.w, h = a4 ? 297 : F.h, per = a4 ? F.perA4 : 1, out = [];
+  cv.width = Math.round(w * PX); cv.height = Math.round(h * PX);
+  for (let p = 0; p < cards.length; p += per) {
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    cards.slice(p, p + per).forEach((c, i) => {
+      const nx = Math.round(w / F.w);
+      drawCard(ctx, c, (i % nx) * F.w * PX, Math.floor(i / nx) * F.h * PX);
+    });
+    if (a4) { // traits de coupe
+      ctx.strokeStyle = '#9AA8A0'; ctx.lineWidth = 2; ctx.setLineDash([18, 18]); ctx.beginPath();
+      ctx.moveTo(0, cv.height / 2); ctx.lineTo(cv.width, cv.height / 2);
+      if (fmt === 'A6') { ctx.moveTo(cv.width / 2, 0); ctx.lineTo(cv.width / 2, cv.height); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92));
+    if (!blob) throw new Error('image');
+    out.push({blob, w, h, pw: cv.width, ph: cv.height});
+  }
+  cv.width = cv.height = 0;
+  return out;
+}
+async function makePdf(pages) { // PDF minimal : une image JPEG par page
+  const parts = [], offs = []; let len = 0; const enc = new TextEncoder();
+  const put = d => { const u = typeof d === 'string' ? enc.encode(d) : d; parts.push(u); len += u.length; };
+  const obj = (n, fn) => { offs[n] = len; put(`${n} 0 obj\n`); fn(); put('\nendobj\n'); };
+  put('%PDF-1.4\n');
+  obj(1, () => put('<</Type/Catalog/Pages 2 0 R>>'));
+  obj(2, () => put(`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>`));
+  for (let i = 0; i < pages.length; i++) {
+    const p = pages[i], n = 3 + i * 3, W = (p.w * 72 / 25.4).toFixed(2), H = (p.h * 72 / 25.4).toFixed(2);
+    const img = new Uint8Array(await p.blob.arrayBuffer()), c = `q ${W} 0 0 ${H} 0 0 cm /I Do Q`;
+    obj(n, () => put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`));
+    obj(n + 1, () => put(`<</Length ${c.length}>>stream\n${c}\nendstream`));
+    obj(n + 2, () => { put(`<</Type/XObject/Subtype/Image/Width ${p.pw}/Height ${p.ph}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>stream\n`); put(img); put('\nendstream'); });
+  }
+  const x = len, total = 3 + pages.length * 3;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for (let i = 1; i < total; i++) put(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
+  put(`trailer\n<</Size ${total}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, {type: 'application/pdf'});
+}
+
+/* ---------- Partage ---------- */
+async function shareFiles(files) {
+  const d = {files};
+  if (navigator.canShare && navigator.canShare(d)) {
+    try { await navigator.share(d); } catch (e) { if (e.name !== 'AbortError') toast('Partage impossible'); }
+    return;
+  }
+  for (const f of files) { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 9000); }
+}
+
+/* ---------- Écrans ---------- */
+let urls = [], filtre = '', draft = null, print = null, renderId = 0;
+const url = b => { const u = URL.createObjectURL(b); urls.push(u); return u; };
+const go = h => { location.hash = h; };
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const MAXPH = 5;
+const back = (h, label = 'Retour') => `<div class="top"><button class="link" data-go="${h}">‹ ${label}</button></div>`;
+
+function listView() {
+  const subjects = [...new Set(items.map(i => i.matiere))].filter(m => m !== AUTO).sort((a, b) => a.localeCompare(b, 'fr'));
+  if (!subjects.includes(filtre)) filtre = '';
+  const l = items.filter(i => !filtre || i.matiere === filtre).sort((a, b) => b.cree - a.cree);
+  const state = i => i.fiche ? new Date(i.cree).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'}) : busy.has(i.id) ? 'Fiche en préparation' : 'Fiche à créer';
+  return `<div class="top"><h1>Fiches de poche</h1><button class="link" data-go="#/reglages">Réglages</button></div><div class="stack">
+  ${subjects.length > 1 ? `<div class="chips">${['', ...subjects].map(m => `<button data-filtre="${esc(m)}" aria-pressed="${filtre === m}">${esc(m || 'Toutes')}</button>`).join('')}</div>` : ''}
+  ${l.map(i => `<div class="item" style="--h:${hue(i.matiere)}"><button class="go" data-go="#/${i.fiche ? 'lire' : 'd'}/${i.id}">${i.matiere === AUTO ? '' : `<span class="subj">${esc(i.matiere)}</span>`}<b>${esc(nameOf(i))}</b><span class="muted">${state(i)}</span></button></div>`).join('')
+    || `<div class="box"><h2>Prends ton devoir en photo</h2><p>L’IA en tire une fiche avec l’essentiel à réviser.</p><button class="btn alt" data-act="exemple">Voir une fiche d’exemple</button></div>`}
+  </div><div class="fab"><button class="btn" data-act="new">Nouvelle fiche</button></div>`;
+}
+function itemView(it) {
+  const on = busy.has(it.id), n = it.photos.length;
+  return back('#/' + (it.fiche ? 'lire/' + it.id : ''), it.fiche ? 'Fiche' : 'Fiches') + `<div class="stack"><h1>${it.fiche ? 'Refaire la fiche' : 'Nouvelle fiche'}</h1>
+  <div class="box"><h2>Photos du devoir</h2>${n ? `<div class="photos">${it.photos.map((p, i) => `<div class="ph"><img alt="Photo ${i + 1}" src="${url(new Blob([p], {type: 'image/jpeg'}))}">${on ? '' : `<button data-delph="${i}" aria-label="Supprimer la photo ${i + 1}"><span>×</span></button>`}</div>`).join('')}</div>` : '<p class="muted">Une photo par page, bien droite et bien éclairée. Cache ton nom.</p>'}
+  ${on || n >= MAXPH ? '' : `<button class="btn${n ? ' alt' : ''}" data-act="photo">${n ? 'Ajouter une page' : 'Prendre en photo'}</button>`}</div>
+  <div class="box"><label>Matière<select data-f="matiere"${on ? ' disabled' : ''}>${[AUTO, ...Object.keys(SUBJECTS)].map(m => `<option${m === it.matiere ? ' selected' : ''}>${m}</option>`).join('')}</select></label></div>
+  <div class="stack" aria-live="polite">${errors.has(it.id) ? `<p class="err">${esc(errors.get(it.id))}</p>` : ''}
+  ${on ? '<div class="box"><h2>L’IA lit tes photos</h2><p class="muted">Garde l’appli ouverte.</p><div class="work"><i></i></div></div>' : `<button class="btn" data-act="create"${n ? '' : ' disabled'}>${it.fiche ? 'Refaire' : 'Créer'} la fiche</button>`}</div>
+  ${on || !items.includes(it) ? '' : '<button class="btn bad" data-act="del">Supprimer</button>'}</div>`;
+}
+function editView(it) {
+  return back('#/lire/' + it.id, 'Fiche') + `<div class="stack"><h1>Modifier</h1>
+  <textarea id="txt" style="min-height:52vh" aria-label="Texte de la fiche">${esc(it.fiche)}</textarea>
+  <button class="btn" data-act="saveFiche">Enregistrer</button>
+  ${it.photos.length ? `<button class="btn alt" data-go="#/d/${it.id}">Refaire avec l’IA</button>` : ''}
+  <button class="btn bad" data-act="del">Supprimer la fiche</button></div>`;
+}
+function readView(it) {
+  return `<div class="top"><button class="link" data-go="#/">‹ Fiches</button><button class="link" data-go="#/modifier/${it.id}">Modifier</button></div>
+  <div class="stack">${ficheHtml(it)}<p class="muted">Fiche écrite par une IA, qui peut se tromper. Compare avec ton cours.</p></div>
+  <div class="fab"><button class="btn" data-go="#/print/${it.id}">Imprimer</button></div>`;
+}
+function printView(it) {
+  if (!print || print.id !== it.id) print = {id: it.id, fmt: 'A5', sheet: 'A4', sel: new Set([it.id]), pdf: null};
+  const seg = (k, o) => `<div class="seg">${o.map(([v, n]) => `<button data-p="${k}" data-v="${v}" aria-pressed="${print[k] === v}">${n}</button>`).join('')}</div>`;
+  const others = items.filter(i => i.fiche);
+  return back('#/lire/' + it.id, 'Fiche') + `<div class="stack"><h1>Imprimer</h1>
+  ${seg('fmt', [['A5', 'Bristol 21 × 14,8'], ['A6', 'Poche 10,5 × 14,8']])}
+  ${seg('sheet', [['A4', 'Sur A4 à couper'], ['direct', `Sur papier ${print.fmt}`]])}
+  ${others.length > 1 ? `<div class="box"><h2>Fiches à imprimer</h2>${others.map(o => `<label class="pick"><input type="checkbox" data-sel="${o.id}"${print.sel.has(o.id) ? ' checked' : ''}><span>${esc(o.matiere)} : ${esc(nameOf(o))}</span></label>`).join('')}</div>` : ''}
+  <div class="pages" id="pages" aria-live="polite"><p class="muted">Préparation…</p></div></div>
+  <div class="fab"><button class="btn" id="pdf" data-act="pdf" disabled>Imprimer ou partager le PDF</button></div>`;
+}
+async function preview() {
+  const my = ++renderId, P = print; P.pdf = null;
+  $('#pdf').disabled = true;
+  const list = items.filter(i => i.fiche && P.sel.has(i.id));
+  if (!list.length) { $('#pages').innerHTML = '<p class="muted">Coche au moins une fiche.</p>'; return; }
+  try {
+    const pages = await makePages(list, P.fmt, P.sheet), pdf = await makePdf(pages);
+    if (my !== renderId || !$('#pages')) return;
+    P.pdf = new File([pdf], `fiches-${P.fmt}.pdf`, {type: 'application/pdf'});
+    $('#pages').innerHTML = pages.map((p, i) => `<img alt="Aperçu page ${i + 1}" src="${url(p.blob)}">`).join('');
+    $('#pdf').disabled = false;
+  } catch (e) { if (my === renderId && $('#pages')) $('#pages').innerHTML = '<p>Aperçu impossible. Essaie avec moins de fiches.</p>'; }
+}
+const settingsView = () => back('#/', 'Fiches') + `<div class="stack"><h1>Réglages</h1>
+  <div class="box"><h2>Code famille</h2><p class="muted">${getCode() ? 'Un code est enregistré sur ce téléphone.' : 'Le même code que celui choisi sur Cloudflare par un parent.'}</p>
+  <input id="code" type="password" autocomplete="off" aria-label="Code famille"><button class="btn" data-act="saveCode">Enregistrer le code</button>
+  <p class="muted">Pour créer une fiche, les photos sont envoyées à l’IA de Cloudflare, qui ne les garde pas.</p></div>
+  <div class="box"><h2>Sauvegarde</h2><p class="muted">Les fiches sont enregistrées sur ce téléphone seulement. La sauvegarde ne contient ni les photos ni le code.</p>
+  <button class="btn alt" data-act="backup">Sauvegarder</button><button class="btn alt" data-act="restore">Restaurer</button></div>
+  <div class="box"><h2>Installer</h2><p>Dans Safari : Partager, puis « Sur l’écran d’accueil ». Ouvre ensuite l’appli par cette icône avant d’enregistrer le code.</p></div></div>`;
+
+const current = () => { const id = location.hash.split('/')[2]; return items.find(i => i.id === id) || (draft && draft.id === id ? draft : null); };
+function render(keep) {
+  renderId++; urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  const v = location.hash.split('/')[1] || '', it = current(), views = {d: itemView, modifier: editView, lire: readView, print: printView};
+  if (v === 'reglages') app.innerHTML = settingsView();
+  else if (it && views[v] && (it.fiche || v === 'd')) app.innerHTML = views[v](it);
+  else app.innerHTML = listView();
+  if ($('#pages')) preview();
+  if (!keep) scrollTo(0, 0);
+}
+addEventListener('hashchange', () => { $('#toast').hidden = true; render(); });
+
+const EXEMPLE = `MATIERE: Maths
+TITRE: Additionner des fractions
+## À retenir
+- On additionne deux fractions seulement si elles ont le **même dénominateur**.
+- On additionne les **numérateurs** et on garde le dénominateur.
+- Multiplier le haut et le bas par le **même nombre** ne change pas la fraction.
+## Méthode
+- Je regarde les dénominateurs : 2/3 + 5/12.
+- Je cherche un **multiple** commun : 12 = 3 × 4.
+- Je transforme : 2/3 = 8/12.
+- J'additionne : 8/12 + 5/12 = **13/12**.
+## Pièges à éviter
+- Ne jamais additionner les **dénominateurs** : 1/2 + 1/2 fait 1, pas 2/4.
+- Penser à **simplifier** le résultat si c'est possible.
+## Quiz
+Q: Combien font 1/5 + 3/5 ? | R: 4/5
+Q: 3/4 est égal à combien de huitièmes ? | R: 6/8
+Q: Combien font 1/2 + 1/4 ? | R: 3/4`;
+
+const acts = {
+  new() { draft = newItem(); go('#/d/' + draft.id); },
+  async exemple() { const i = newItem({matiere: 'Maths', fiche: EXEMPLE}); await save(i); go('#/lire/' + i.id); },
+  photo() { $('#file').click(); },
+  async del(it) { if (!confirm('Supprimer cette fiche et ses photos ?')) return; if (items.includes(it)) await remove(it); draft = null; go('#/'); },
+  create(it) { return createFiche(it); },
+  async saveFiche(it) {
+    const t = $('#txt').value.trim(), f = parse(t);
+    if (!f.blocks.length) return toast('La fiche est vide');
+    it.fiche = t; if (f.matiere) it.matiere = f.matiere; await save(it); go('#/lire/' + it.id);
+  },
+  saveCode() {
+    const c = $('#code').value.trim(); if (!c) return toast('Écris le code');
+    localStorage.setItem('fiches-code', c); errors.clear(); render(true); toast('Code enregistré');
+  },
+  pdf() { if (print.pdf) return shareFiles([print.pdf]); },
+  backup() { return shareFiles([new File([JSON.stringify({app: 'fiches', items: items.map(i => ({...i, photos: []}))})], `fiches-${today()}.json`, {type: 'application/json'})]); },
+  restore() { $('#restore').click(); },
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, it = current();
+  if (d.go) go(d.go);
+  else if (d.filtre !== undefined) { filtre = d.filtre; render(true); }
+  else if (d.delph) { if (confirm('Supprimer cette photo ?')) { it.photos.splice(+d.delph, 1); await save(it); render(true); } }
+  else if (d.p) { print[d.p] = d.v; render(true); }
+  else if (d.act) acts[d.act](it);
+});
+document.addEventListener('change', async e => {
+  const d = e.target.dataset, it = current();
+  if (d.f && it) { it[d.f] = e.target.value; await save(it); }
+  if (d.sel) { print.sel[e.target.checked ? 'add' : 'delete'](d.sel); preview(); }
+});
+async function shrink(file) { // photo réduite à 1400 px, ~250 Ko
+  const u = URL.createObjectURL(file), img = new Image();
+  try {
+    img.src = u; await img.decode();
+    const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .75)); c.width = c.height = 0;
+    return await b.arrayBuffer();
+  } finally { URL.revokeObjectURL(u); }
+}
+$('#file').onchange = async e => {
+  const it = current(), fs = [...e.target.files].slice(0, MAXPH - (it?.photos.length || 0)); e.target.value = ''; if (!it) return;
+  let ko = 0; for (const f of fs) { try { it.photos.push(await shrink(f)); } catch (x) { ko++; } }
+  await save(it); if (current() === it) render(true); if (ko) toast('Une photo n’a pas pu être lue');
+};
+$('#restore').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); if (j.app !== 'fiches' || !Array.isArray(j.items)) throw 0;
+    let n = 0;
+    for (const o of j.items) {
+      if (!/^[a-z0-9]+$/.test(o.id) || items.some(i => i.id === o.id)) continue; // n'écrase jamais l'existant
+      await save(newItem({id: o.id, matiere: String(o.matiere), titre: String(o.titre || ''), fiche: String(o.fiche || ''), cree: +o.cree || Date.now()})); n++;
+    }
+    toast(n + ' fiche(s) restaurée(s)');
+  } catch (x) { toast('Ce fichier n’est pas une sauvegarde de Fiches'); }
+};
+(async () => {
+  try { db = await openDb(); items = await tx('readonly', s => s.getAll()); }
+  catch (e) { app.textContent = 'Impossible d’ouvrir le stockage. Quitte la navigation privée puis réessaie.'; return; }
+  render();
+  navigator.storage?.persist?.().catch(() => {});
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

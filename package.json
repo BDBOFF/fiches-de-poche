@@ -1,0 +1,6 @@
+{
+  "name": "fiches-de-poche",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
